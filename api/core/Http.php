@@ -4,9 +4,20 @@ class Http
 {
     public static function sendJson($payload, $statusCode)
     {
+        $json = json_encode(
+            $payload,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE
+        );
+
+        if ($json === false) {
+            error_log('USRS JSON response encoding error: ' . json_last_error_msg());
+            $statusCode = 500;
+            $json = '{"error":"The response could not be encoded."}';
+        }
+
         http_response_code($statusCode);
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo $json;
         exit;
     }
 

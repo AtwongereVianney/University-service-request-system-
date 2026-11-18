@@ -112,19 +112,34 @@ PHP arrow functions.
 
 ## Stage 4 — PHP and MySQL persistence
 
-The PHP API separates HTTP handling (`api/lib/Http.php`), procedural MySQLi
-setup (`api/lib/Database.php`), database functions (`api/lib/*Repository.php`)
-and route handlers (`api/*.php`). `database/schema.sql` creates and seeds services,
-announcements, contact information and submitted requests. The frontend reads
-the database-backed content and saves request submissions through the API.
+The PHP API separates route handlers from shared backend code. Public routes stay
+in `api/` and admin routes stay in `api/admin/`. Shared HTTP and MySQLi helpers
+are in `api/core/`, SQL operations are grouped in `api/repositories/`, database
+connection settings are in `api/config/`, and admin session/security functions
+are in `api/security/`. `api/bootstrap.php` loads the shared files used by API
+routes. The schema stays in `database/schema.sql`; command-line setup tools are
+grouped in `database/scripts/`. The frontend reads database-backed content and
+saves request submissions through the API.
 
 ### Local setup
 
 1. Check the MySQL connection settings in `api/config/database.php`.
-2. The database is already created. Run `php database\initialize.php` only if
-   its tables and seed data need to be created again.
-3. Run `php -S 127.0.0.1:8000` and `npm run dev` in separate terminals.
-4. Open `http://localhost:5173/`.
+2. Run `php database\scripts\initialize.php` to create the tables and seed the public
+   service information on a new installation. For an existing database, run
+   `php database\scripts\migrate-admin.php` to add the dashboard tables without
+   reapplying seed data.
+3. Set `USRS_ADMIN_NAME`, `USRS_ADMIN_EMAIL` and `USRS_ADMIN_PASSWORD` in the
+   process environment and run `php database\scripts\create-admin.php`. Use a unique
+   email and a password of at least 12 characters. Rerunning the script with
+   the same email updates that account's password.
+4. Run `php -S 127.0.0.1:8000` and `npm run dev` in separate terminals.
+5. Open `http://localhost:5173/` for the student site or
+   `http://localhost:5173/admin/` for the staff dashboard.
+
+The staff dashboard provides request triage, internal notes, private request
+attachments, service and announcement management, and office contact editing.
+Keep its private attachment directory writable by PHP and outside the public
+document root.
 
 Static-only hosting instructions from the earlier stages do not apply to the
 backend version. Deployment requires a PHP-capable web server and MySQL/MariaDB.
@@ -137,7 +152,9 @@ The backend version cannot run on static-only hosting. Deploy the Vite build,
 `api/` PHP endpoints and MySQL database together to a PHP-capable web server.
 Set the connection values in `api/config/database.php` for the deployment.
 Do not deploy the local `root`/`root` development credentials; use a restricted
-database account and keep its credentials outside source control.
+database account and keep its credentials outside source control. Create admin
+accounts with the CLI setup script and configure private attachment storage so
+it remains outside the public document root.
 
 ---
 

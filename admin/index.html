@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="University Service Request System staff dashboard." />
+    <title>Staff dashboard | USRS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../src/css/admin.css" />
+  </head>
+  <body class="admin-body">
+    <main>
+      <section class="login-shell" id="loginPanel" aria-labelledby="loginTitle" hidden>
+        <a class="admin-brand" href="../index.html">
+          <span class="admin-brand-mark">U</span>
+          <span><strong>USRS</strong><small>Staff workspace</small></span>
+        </a>
+        <form class="login-card" id="loginForm">
+          <span class="eyebrow">STAFF ACCESS</span>
+          <h1 id="loginTitle">Welcome back</h1>
+          <p>Sign in to manage student requests and university service information.</p>
+          <label for="loginEmail">Work email</label>
+          <input id="loginEmail" name="email" type="email" autocomplete="username" required />
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password" required />
+          <button class="button button-primary button-wide" type="submit">Sign in</button>
+          <p class="login-footnote">Authorized university staff only.</p>
+        </form>
+      </section>
+
+      <section class="admin-app" id="adminApp" hidden>
+        <aside class="sidebar" id="sidebar">
+          <a class="admin-brand" href="../index.html">
+            <span class="admin-brand-mark">U</span>
+            <span><strong>USRS</strong><small>Service desk</small></span>
+          </a>
+          <p class="nav-caption">WORKSPACE</p>
+          <nav class="admin-nav" aria-label="Admin sections">
+            <button type="button" class="nav-item is-active" data-view="requests"><span aria-hidden="true">▤</span> Request inbox</button>
+            <button type="button" class="nav-item" data-view="services"><span aria-hidden="true">◈</span> Services</button>
+            <button type="button" class="nav-item" data-view="announcements"><span aria-hidden="true">◷</span> Announcements</button>
+            <button type="button" class="nav-item" data-view="contact"><span aria-hidden="true">⌖</span> Office details</button>
+          </nav>
+          <div class="sidebar-bottom">
+            <div class="staff-card"><span class="staff-avatar" id="staffInitials">S</span><span><strong id="staffName">Staff member</strong><small>Administrator</small></span></div>
+            <button type="button" class="nav-item signout-button" id="logoutButton"><span aria-hidden="true">↪</span> Sign out</button>
+          </div>
+        </aside>
+
+        <div class="workspace">
+          <header class="topbar">
+            <button type="button" class="mobile-menu" id="menuButton" aria-label="Open navigation">☰</button>
+            <div><p class="topbar-kicker">UNIVERSITY SERVICE REQUEST SYSTEM</p><p class="topbar-title">Staff workspace</p></div>
+            <a class="public-link" href="../index.html">View public site <span aria-hidden="true">↗</span></a>
+          </header>
+          <div class="toast" id="toast" role="status" aria-live="polite"></div>
+          <div class="view-container">
+            <section class="dashboard-view is-visible" id="view-requests" aria-labelledby="requestsTitle">
+              <div class="page-heading">
+                <div><span class="eyebrow">OVERVIEW</span><h1 id="requestsTitle">Request inbox</h1><p>Review incoming requests and keep each case moving.</p></div>
+                <button type="button" class="button button-secondary" id="refreshRequests">↻ <span>Refresh</span></button>
+              </div>
+              <div class="metric-grid" id="requestMetrics">
+                <article class="metric-card"><span>New requests</span><strong data-count="submitted">—</strong><small>Awaiting review</small></article>
+                <article class="metric-card"><span>In progress</span><strong data-count="in_progress">—</strong><small>Being handled</small></article>
+                <article class="metric-card"><span>Resolved</span><strong data-count="resolved">—</strong><small>Completed requests</small></article>
+                <article class="metric-card"><span>Total requests</span><strong data-count="total">—</strong><small>Across all statuses</small></article>
+              </div>
+              <div class="inbox-layout">
+                <section class="panel inbox-panel" aria-label="Request list">
+                  <div class="panel-heading"><div><h2>All requests</h2><p id="requestListCount">Loading requests…</p></div></div>
+                  <div class="filter-row">
+                    <label class="search-field"><span aria-hidden="true">⌕</span><input id="requestSearch" type="search" placeholder="Search name, reference or email" /></label>
+                    <select id="requestStatusFilter" aria-label="Filter by status"><option value="">All statuses</option><option value="submitted">New</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select>
+                  </div>
+                  <div class="table-wrap">
+                    <table class="request-table"><thead><tr><th>Request</th><th>Student</th><th>Service</th><th>Status</th><th>Submitted</th></tr></thead><tbody id="requestRows"></tbody></table>
+                  </div>
+                  <p class="empty-state" id="requestEmpty" hidden>No requests match these filters.</p>
+                </section>
+                <aside class="panel detail-panel" id="requestDetails" aria-label="Request details">
+                  <div class="detail-empty"><span class="empty-icon">↖</span><h2>Select a request</h2><p>Choose a request from the inbox to review its details and update its progress.</p></div>
+                </aside>
+              </div>
+            </section>
+
+            <section class="dashboard-view" id="view-services" aria-labelledby="servicesTitle" hidden>
+              <div class="page-heading"><div><span class="eyebrow">PUBLIC CATALOGUE</span><h1 id="servicesTitle">Services</h1><p>Maintain the services students can request.</p></div><button type="button" class="button button-primary" id="newService">＋ Add service</button></div>
+              <div class="content-layout">
+                <section class="panel content-list-panel"><div class="panel-heading"><div><h2>Service catalogue</h2><p>Inactive services are hidden from students.</p></div></div><div class="managed-list" id="serviceList"></div></section>
+                <form class="panel edit-panel" id="serviceForm">
+                  <div class="panel-heading"><div><h2 id="serviceFormTitle">Add a service</h2><p>Keep service descriptions clear and student-friendly.</p></div></div>
+                  <label>Service name<input name="name" maxlength="120" required /></label>
+                  <label>URL key<input name="slug" maxlength="50" pattern="[a-z0-9-]{2,50}" placeholder="academic-records" required /><small>Lowercase letters, numbers and hyphens.</small></label>
+                  <label>Description<textarea name="description" maxlength="500" rows="4" required></textarea></label>
+                  <label>Responsible office<input name="office" maxlength="120" required /></label>
+                  <div class="check-row"><label><input name="featured" type="checkbox" /> Feature on homepage</label><label><input name="active" type="checkbox" checked /> Available to students</label></div>
+                  <div class="form-buttons"><button class="button button-primary" type="submit">Save service</button><button class="button button-secondary" type="reset">Clear</button></div>
+                </form>
+              </div>
+            </section>
+
+            <section class="dashboard-view" id="view-announcements" aria-labelledby="announcementsTitle" hidden>
+              <div class="page-heading"><div><span class="eyebrow">STUDENT COMMUNICATION</span><h1 id="announcementsTitle">Announcements</h1><p>Publish service updates and important notices.</p></div><button type="button" class="button button-primary" id="newAnnouncement">＋ New announcement</button></div>
+              <div class="content-layout">
+                <section class="panel content-list-panel"><div class="panel-heading"><div><h2>Published and draft notices</h2><p>Choose a notice to edit it.</p></div></div><div class="managed-list" id="announcementList"></div></section>
+                <form class="panel edit-panel" id="announcementForm">
+                  <div class="panel-heading"><div><h2 id="announcementFormTitle">Create announcement</h2><p>Keep students informed with concise updates.</p></div></div>
+                  <input name="id" type="hidden" />
+                  <label>Title<input name="title" maxlength="180" required /></label>
+                  <label>Message<textarea name="body" maxlength="1000" rows="6" required></textarea></label>
+                  <label>Related service<select name="serviceSlug"><option value="">All services</option></select></label>
+                  <label class="check-label"><input name="published" type="checkbox" checked /> Publish this announcement</label>
+                  <div class="form-buttons"><button class="button button-primary" type="submit">Save announcement</button><button class="button button-secondary" type="reset">Clear</button><button class="button button-danger" type="button" id="deleteAnnouncement" hidden>Delete</button></div>
+                </form>
+              </div>
+            </section>
+
+            <section class="dashboard-view" id="view-contact" aria-labelledby="contactTitle" hidden>
+              <div class="page-heading"><div><span class="eyebrow">PUBLIC INFORMATION</span><h1 id="contactTitle">Office details</h1><p>Update contact information displayed on the public site.</p></div></div>
+              <form class="panel contact-editor" id="contactForm">
+                <div class="panel-heading"><div><h2>Student services office</h2><p>Changes are published immediately on the Contact page.</p></div></div>
+                <div class="contact-form-grid">
+                  <label>Office name<input name="office_name" maxlength="120" required /></label>
+                  <label>City and country<input name="city_country" maxlength="120" required /></label>
+                  <label>Address line 1<input name="address_line_1" maxlength="180" required /></label>
+                  <label>Address line 2<input name="address_line_2" maxlength="180" required /></label>
+                  <label>Student services email<input name="student_services_email" type="email" maxlength="254" required /></label>
+                  <label>ICT support email<input name="ict_support_email" type="email" maxlength="254" required /></label>
+                  <label>Front desk phone<input name="front_desk_phone" maxlength="40" required /></label>
+                  <label>ICT helpdesk phone<input name="ict_helpdesk_phone" maxlength="40" required /></label>
+                  <label>Weekday hours<input name="weekday_hours" maxlength="120" required /></label>
+                  <label>Saturday hours<input name="saturday_hours" maxlength="120" required /></label>
+                  <label class="wide-field">Holiday hours<input name="holiday_hours" maxlength="120" required /></label>
+                </div>
+                <div class="form-buttons"><button class="button button-primary" type="submit">Save office details</button></div>
+              </form>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="../src/js/admin.js"></script>
+  </body>
+</html>

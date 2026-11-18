@@ -161,8 +161,9 @@ separate modules:
 - `src/js/main.js` starts each feature after the DOM has loaded;
 - `src/js/navigation.js` controls the responsive menu and footer year;
 - `src/js/services.js` stores the shared service categories and offices;
-- `src/js/requestForm.js` handles form pre-selection, submission and summaries;
+- `src/js/requestForm.js` loads service choices and adds form validation before the PHP form action;
 - `src/js/announcements.js` fetches and displays service information.
+- `src/js/admin.js` powers the authenticated staff dashboard.
 
 The `main.js` file imports the feature functions and starts them. This separation
 makes the code easier to understand and means a future feature can be added as a
@@ -228,9 +229,9 @@ I used Git to keep a history of the work and to show the project developing in
 stages. Deployment requires a PHP-capable web server and MySQL/MariaDB; the
 frontend build alone is not a complete deployment.
 
-The current result is a responsive student-facing application with a PHP API and
-MySQL persistence. Staff authentication, a management dashboard and a real
-university deployment are not included.
+The current result is a responsive student-facing application with a PHP API,
+MySQL persistence and a session-protected staff management dashboard. A real
+university deployment is not included.
 
 ### Short explanation I can give the lecturer
 
@@ -242,9 +243,9 @@ university deployment are not included.
 > for navigation, services, the form and API notices. The frontend calls PHP
 > endpoints that use MySQLi and MySQL for service categories, announcements and
 > submitted requests. The server validates each submission and returns a saved
-> reference number. I tested the layout, form validation, PHP syntax and Vite
-> production build. Staff login and request administration are outside the current
-> scope.
+> reference number. I also built a staff dashboard for request triage and
+> university information management. I tested the layout, form validation, PHP
+> syntax, admin access controls and Vite production build.
 
 ## 5. Features implemented in Week 1
 
@@ -294,6 +295,7 @@ university deployment are not included.
 - PHP validates and stores submitted requests; the response includes a persistent reference number
 - Procedural MySQLi functions keep SQL queries separate from HTTP endpoints and validation
 - Responsive navigation behaviour with `aria-expanded` kept in step
+- Staff dashboard with password-hashed admin accounts, request status updates, internal notes, private attachments and public content management
 
 ### JavaScript and backend implementation evidence
 
@@ -318,17 +320,52 @@ database to change the notices and service catalogue displayed by the applicatio
 ```
 university-service-request-system/
 ├── index.html                  # single page: header, all sections, footer
+├── admin/
+│   └── index.html              # staff dashboard interface
 ├── package.json                # scripts and the Vite dependency
 ├── vite.config.js              # relative build path and development API proxy
-├── api/                        # PHP JSON endpoints, configuration and repositories
-├── database/                   # MySQL schema and initialization script
+├── api/                        # PHP API routes and backend implementation
+│   ├── admin/                   # Staff-only API routes
+│   │   ├── announcements.php
+│   │   ├── auth.php
+│   │   ├── contact.php
+│   │   ├── download.php
+│   │   ├── notes.php
+│   │   ├── requests.php
+│   │   ├── services.php
+│   │   └── uploads.php
+│   ├── config/
+│   │   └── database.php         # Database connection settings
+│   ├── core/
+│   │   ├── Database.php         # Opens the MySQL connection
+│   │   └── Http.php             # HTTP methods, JSON input and responses
+│   ├── repositories/            # SQL queries and database operations
+│   │   ├── AnnouncementRepository.php
+│   │   ├── ContactRepository.php
+│   │   ├── RequestRepository.php
+│   │   └── ServiceRepository.php
+│   ├── security/
+│   │   └── AdminAuth.php        # Admin sessions, authentication and CSRF checks
+│   ├── bootstrap.php            # Loads shared backend files for API routes
+│   ├── announcements.php        # Public API routes (kept at stable /api URLs)
+│   ├── contact.php
+│   ├── requests.php
+│   └── services.php
+├── database/                   # Database schema and setup tools
+│   ├── schema.sql               # Tables and initial public data
+│   └── scripts/                 # Command-line database setup and admin tools
+│       ├── create-admin.php
+│       ├── helpers.php
+│       ├── initialize.php
+│       └── migrate-admin.php
 ├── .gitignore
 ├── README.md
 ├── docs/
 │   └── WEEKLY-PROGRESS.md      # what each week added, commit plan, test checklist
 └── src/
     ├── css/
-    │   └── style.css           # the only stylesheet (mobile-first)
+    │   ├── style.css           # student site styles (mobile-first)
+    │   └── admin.css           # staff dashboard styles
     ├── js/
     │   ├── main.js             # entry point; starts each feature
     │   ├── navigation.js       # responsive menu + footer year
@@ -336,15 +373,33 @@ university-service-request-system/
     │   ├── dom.js              # HTML escaping for database values
     │   ├── requestForm.js      # submit request and show saved reference
     │   ├── announcements.js    # MySQL-backed service notices
-    │   └── services.js         # MySQL-backed service catalogues
+    │   ├── services.js         # MySQL-backed service catalogues
+    │   └── admin.js            # staff dashboard and admin API interactions
     └── assets/
         └── images/
 ```
 
+### How the PHP backend works
+
+1. A browser or JavaScript module calls a route in `api/`. Existing route paths
+   are kept in place so the form and frontend API URLs continue to work.
+2. The route loads `api/bootstrap.php`, which loads the database configuration,
+   shared helpers and repositories.
+3. The route checks the request, then calls the relevant repository function.
+   Repositories contain the MySQL queries and return data to the route.
+4. The route sends the response to the browser. Public data endpoints return
+   JSON; the request form returns an HTML confirmation or error page.
+5. Admin routes also load `api/security/AdminAuth.php` to manage staff sessions,
+   sign-in checks and CSRF protection.
+
+The `api/` folder is for code used by the running website. The
+`database/scripts/` folder is for commands run manually from a terminal to create
+tables, migrate admin tables or create an admin account.
+
 ## 9. Installation
 
-Requires Node.js 18 or newer, npm, PHP 7.4+ with MySQLi enabled, and MySQL or
-MariaDB.
+Requires Node.js 18 or newer, npm, PHP 7.4+ with MySQLi and fileinfo enabled,
+and MySQL or MariaDB.
 
 ```bash
 git clone https://github.com/<your-username>/university-service-request-system.git
@@ -356,27 +411,52 @@ npm install
 
 1. Confirm that MySQL is running and that `api/config/database.php` contains the
    correct local connection settings.
-2. The database is already created. To create or seed its tables again, run:
+2. For a new installation, create the database tables and seed the public
+   service information:
 
    ```powershell
-   php database\initialize.php
+   php database\scripts\initialize.php
    ```
 
-3. Start the PHP API server in one terminal:
+   For an existing installation, add only the admin tables without reapplying
+   public seed data:
 
    ```powershell
-   php -S 127.0.0.1:8000
+   php database\scripts\migrate-admin.php
    ```
 
-4. Start Vite in another terminal:
+3. Create an administrator account. In PowerShell, provide a name and email,
+   enter a password of at least 12 characters when prompted, then run the
+   account setup script:
+
+   ```powershell
+   $env:USRS_ADMIN_NAME = Read-Host "Administrator name"
+   $env:USRS_ADMIN_EMAIL = Read-Host "Administrator email"
+   $securePassword = Read-Host "Administrator password" -AsSecureString
+   $passwordPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
+   try {
+     $env:USRS_ADMIN_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($passwordPointer)
+     php database\scripts\create-admin.php
+   } finally {
+     Remove-Item Env:\USRS_ADMIN_NAME, Env:\USRS_ADMIN_EMAIL, Env:\USRS_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+     [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($passwordPointer)
+   }
+   ```
+
+   The password is stored as a password hash. The administrator email must be
+   unique. Run the script again with the same email to reset that admin's
+   password, or use another email to create another admin.
+4. Start Vite:
 
    ```powershell
    npm run dev
    ```
 
-Vite serves the application at `http://localhost:5173/` and proxies `/api/*` to
-PHP. Keep both servers and MySQL running while using the app. The PHP endpoints
-can also be accessed directly under `http://127.0.0.1:8000/api/`.
+Vite starts the PHP API server automatically on `127.0.0.1:8000` and serves the
+application at `http://localhost:5173/`. PHP must be available on `PATH`; keep
+MySQL running while using the app. If a PHP API server is already listening on
+port `8000`, Vite reuses it. The PHP endpoints can also be accessed directly
+under `http://127.0.0.1:8000/api/`.
 
 ## 11. Building and previewing the production build
 
@@ -385,7 +465,19 @@ npm run build      # writes the optimised site to dist/
 npm run preview    # serves dist/ locally so you can check the build
 ```
 
-## 12. API endpoints and deployment
+## 12. Staff dashboard and API endpoints
+
+Open `http://localhost:5173/admin/` and sign in with the administrator account.
+The dashboard supports request search and status updates, private staff notes,
+secure request-file uploads/downloads (PDF/JPG/PNG, up to 5 MB), service
+catalogue editing, announcement publishing and office contact updates. Uploaded
+documents are stored outside the public project directory and can only be
+downloaded by a signed-in administrator.
+
+Admin sessions use HTTP-only, same-site cookies and CSRF tokens, expire after
+30 minutes without activity, and require a password hash created by the CLI
+setup script. Keep the private upload directory writable by PHP and outside the
+web server's public document root.
 
 | Endpoint | Methods | Purpose |
 |---|---|---|
@@ -393,6 +485,14 @@ npm run preview    # serves dist/ locally so you can check the build
 | `/api/announcements.php` | `GET` | Read published service notices from MySQL |
 | `/api/contact.php` | `GET` | Read office contacts and hours from MySQL |
 | `/api/requests.php` | `POST` | Validate and save a service request |
+| `/api/admin/auth.php` | `GET`, `POST` | Admin session, sign-in and sign-out |
+| `/api/admin/requests.php` | `GET`, `POST` | View the inbox and update request status |
+| `/api/admin/notes.php` | `GET`, `POST` | Read and add internal request notes |
+| `/api/admin/uploads.php` | `GET`, `POST` | List and securely upload request files |
+| `/api/admin/download.php` | `GET` | Download a private request file |
+| `/api/admin/services.php` | `GET`, `POST` | Read and update the service catalogue |
+| `/api/admin/announcements.php` | `GET`, `POST` | Read, publish, update and delete announcements |
+| `/api/admin/contact.php` | `GET`, `POST` | Read and update office contact details |
 
 The application requires a PHP/MySQL host. Static-only hosting such as GitHub
 Pages cannot run the PHP endpoints; deploy the built frontend and `api/` files
@@ -408,6 +508,8 @@ together on a PHP-capable server configured with the application database settin
 - GET services and announcements returned seeded MySQL records through PHP
 - POST request validation rejected incomplete data and accepted a valid test
   request; its row was verified in MySQL and removed after testing
+- Admin sign-in, session/CSRF protection, request status updates, notes, private
+  upload/download, service/announcement edits and office details were integration-tested
 - Vite development proxy and frontend rendering checked with API responses
 - `npm run build` and `npm run preview` run to confirm the production build works
 
@@ -417,11 +519,9 @@ See `docs/WEEKLY-PROGRESS.md` for the full checklist.
 
 Planned, **not yet implemented**:
 
-- User registration, login and password hashing
-- Token-based sessions and role-based access control
-- Administrative dashboard for service offices
-- Request status tracking and notifications
-- Security hardening and testing
+- Notifications to students when staff update a request
+- Assignment of requests to individual service officers
+- Administrator account management from within the dashboard (accounts are created with the CLI setup script)
 
 The current code keeps presentation, behaviour, API handling, persistence and
 database queries in separate files.
@@ -432,4 +532,4 @@ Individual coursework submission for BSE 4103 — Advanced Internet Programming.
 
 ## 17. Status
 
-Frontend, PHP API and MySQL persistence implemented. Authentication and staff tools pending.
+Frontend, PHP API, MySQL persistence and a session-protected staff dashboard are implemented.

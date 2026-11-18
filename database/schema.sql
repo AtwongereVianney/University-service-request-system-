@@ -32,6 +32,44 @@ CREATE TABLE IF NOT EXISTS service_requests (
   INDEX idx_service_requests_reg_number (reg_number)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS admin_users (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(254) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS request_notes (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  request_id BIGINT UNSIGNED NOT NULL,
+  admin_user_id BIGINT UNSIGNED NOT NULL,
+  note VARCHAR(2000) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_request_notes_request
+    FOREIGN KEY (request_id) REFERENCES service_requests (id) ON DELETE CASCADE,
+  CONSTRAINT fk_request_notes_admin
+    FOREIGN KEY (admin_user_id) REFERENCES admin_users (id),
+  INDEX idx_request_notes_request_date (request_id, created_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS request_attachments (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  request_id BIGINT UNSIGNED NOT NULL,
+  admin_user_id BIGINT UNSIGNED NOT NULL,
+  stored_name VARCHAR(80) NOT NULL UNIQUE,
+  original_name VARCHAR(255) NOT NULL,
+  mime_type VARCHAR(100) NOT NULL,
+  file_size INT UNSIGNED NOT NULL,
+  uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_request_attachments_request
+    FOREIGN KEY (request_id) REFERENCES service_requests (id) ON DELETE CASCADE,
+  CONSTRAINT fk_request_attachments_admin
+    FOREIGN KEY (admin_user_id) REFERENCES admin_users (id),
+  INDEX idx_request_attachments_request_date (request_id, uploaded_at)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS announcements (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   title VARCHAR(180) NOT NULL,

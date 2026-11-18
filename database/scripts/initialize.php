@@ -1,10 +1,10 @@
 <?php
 
-require_once __DIR__ . '/config.php';
-require_once __DIR__ . '/../api/config/database.php';
+require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/../../api/config/database.php';
 
 $config = databaseConfig();
-$schema = file_get_contents(__DIR__ . '/schema.sql');
+$schema = file_get_contents(__DIR__ . '/../schema.sql');
 
 if ($schema === false) {
     fwrite(STDERR, "Unable to read database/schema.sql\n");

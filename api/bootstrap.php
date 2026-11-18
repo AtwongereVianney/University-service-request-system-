@@ -1,12 +1,15 @@
 <?php
 
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
 require_once __DIR__ . '/config/database.php';
-require_once __DIR__ . '/lib/Database.php';
-require_once __DIR__ . '/lib/Http.php';
-require_once __DIR__ . '/lib/ServiceRepository.php';
-require_once __DIR__ . '/lib/RequestRepository.php';
-require_once __DIR__ . '/lib/AnnouncementRepository.php';
-require_once __DIR__ . '/lib/ContactRepository.php';
+require_once __DIR__ . '/core/Database.php';
+require_once __DIR__ . '/core/Http.php';
+require_once __DIR__ . '/repositories/ServiceRepository.php';
+require_once __DIR__ . '/repositories/RequestRepository.php';
+require_once __DIR__ . '/repositories/AnnouncementRepository.php';
+require_once __DIR__ . '/repositories/ContactRepository.php';
 
 function runApi($expectedMethod, $handler)
 {
